@@ -1,0 +1,17 @@
+#!/bin/sh
+# Installs the mise tools, and again whenever the managed list changes.
+# conf.d/herdr-dotfiles.toml hash: {{ include "dot_config/mise/conf.d/herdr-dotfiles.toml" | sha256sum }}
+set -eu
+
+# Failing keeps the script pending, so the next chezmoi apply, or the hourly
+# chezmoi update, tries again.
+if ! command -v mise >/dev/null 2>&1; then
+    echo "mise install: mise is not on the PATH; the dev_user role installs it" >&2
+    exit 1
+fi
+
+# From $HOME, so only the global config counts, not a project's mise.toml.
+cd "$HOME"
+mise install --yes
+# Drops the versions no tracked config uses any more, such as a tool removed here.
+mise prune --yes

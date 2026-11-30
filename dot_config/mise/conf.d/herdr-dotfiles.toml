@@ -1,0 +1,14 @@
+# The tools every herdr box gets, installed by run_onchange_after_10-mise-install.
+#
+# Managed by chezmoi: a local edit makes the hourly chezmoi update fail. Opt into
+# anything else, such as a go or php runtime for an editor or LSP, with
+# mise use -g, which writes ~/.config/mise/config.toml instead.
+[tools]
+gh = "latest"
+ripgrep = "latest"
+fd = "latest"
+jq = "latest"
+
+# Coding agents, as native binaries: no Node on the host.
+claude = "latest"
+codex = "latest"

@@ -1,0 +1,10 @@
+# Read by every zsh, interactive or not, so the commands that agents, hc and editors
+# run find the mise tools too. Interactive shells put mise's own paths first in .zshrc.
+typeset -U path
+path=("$HOME/.local/bin" "$HOME/.local/share/mise/shims" $path)
+
+# Ubuntu's /etc/zsh/zshrc would run compinit before .zshrc adds the completions.
+skip_global_compinit=1
+
+# mise owns the agents' versions; update them with mise upgrade.
+export DISABLE_AUTOUPDATER=1
