@@ -1,0 +1,40 @@
+HISTFILE=~/.zsh_history
+HISTSIZE=50000
+SAVEHIST=50000
+setopt EXTENDED_HISTORY SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE
+setopt AUTO_CD INTERACTIVE_COMMENTS PROMPT_SUBST
+
+bindkey -e
+
+zsh_plugins=~/.local/share/zsh/plugins
+
+fpath=($zsh_plugins/zsh-completions/src $fpath)
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
+
+# user@host first, so a shell on a herdr box never passes for one on the laptop.
+autoload -Uz vcs_info
+precmd_functions+=(vcs_info)
+zstyle ':vcs_info:git:*' formats ' %F{magenta}(%b)%f'
+zstyle ':vcs_info:git:*' actionformats ' %F{magenta}(%b|%a)%f'
+PROMPT='%F{green}%n@%m%f %F{blue}%~%f${vcs_info_msg_0_} %(?..%F{red}[%?]%f )%# '
+
+alias ls='ls --color=auto'
+alias ll='ls -lAh'
+
+source $zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+# Must come after the other plugins that wrap widgets, except history-substring-search.
+source $zsh_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+source $zsh_plugins/zsh-history-substring-search/zsh-history-substring-search.zsh
+bindkey '^[[A' history-substring-search-up
+bindkey '^[[B' history-substring-search-down
+bindkey '^[OA' history-substring-search-up
+bindkey '^[OB' history-substring-search-down
+
+unset zsh_plugins
+
+# This box's own additions. chezmoi doesn't manage it, so editing it never blocks chezmoi update.
+[[ -r ~/.zshrc.local ]] && source ~/.zshrc.local

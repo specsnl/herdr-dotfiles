@@ -1,0 +1,4 @@
+# Repository files, not dotfiles. Dot-files such as .github are skipped by chezmoi anyway.
+README.md
+Taskfile.yml
+test

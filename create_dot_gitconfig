@@ -1,0 +1,4 @@
+# This box's own git settings: your identity, gh's credential helper and anything
+# else. chezmoi creates this file once and never touches it again, so
+# git config --global and gh auth setup-git write here, not into the managed
+# ~/.config/git/config, which git reads first.

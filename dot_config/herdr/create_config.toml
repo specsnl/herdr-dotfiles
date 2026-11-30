@@ -1,0 +1,6 @@
+# chezmoi creates this file once and then leaves it to herdr, which writes its own
+# settings into it. herdr --default-config prints every key.
+
+[update]
+# The image pins herdr, and herdr update fails for the dev user anyway.
+version_check = false
