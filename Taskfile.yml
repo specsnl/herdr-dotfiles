@@ -1,0 +1,66 @@
+# https://taskfile.dev
+version: "3"
+
+silent: true
+
+vars:
+  # Latest version: https://hub.docker.com/r/koalaman/shellcheck/tags
+  SHELLCHECK_VERSION: v0.11.0
+  # Same version as in .github/workflows/ci.yml; bump both together.
+  GITLEAKS_VERSION: v8.30.1
+  TEST_IMAGE: herdr-dotfiles-test
+
+tasks:
+
+  test:image:
+    desc: Build the image that stands in for a fresh herdr box
+    cmds:
+      - docker build --quiet --tag {{.TEST_IMAGE}} test >/dev/null
+
+  test:
+    desc: Apply this working tree to a fresh box with chezmoi init --apply and check the result
+    deps: [test:image]
+    cmds:
+      # GITHUB_TOKEN, when set, lifts the GitHub API rate limit for mise's downloads.
+      - >-
+        docker run --rm --env GITHUB_TOKEN
+        --volume "$PWD:/src:ro"
+        {{.TEST_IMAGE}} /src/test/verify.sh
+
+  lint:
+    desc: Run shellcheck over the test script and the run_ scripts, rendered as on a herdr box
+    deps: [test:image]
+    cmds:
+      - |
+        out=$(mktemp -d)
+        trap 'rm -rf "$out"' EXIT
+        for f in run_*.sh.tmpl; do
+          docker run --rm --volume "$PWD:/src:ro" {{.TEST_IMAGE}} \
+            chezmoi --source /src execute-template --file "/src/$f" >"$out/${f%.tmpl}"
+        done
+        cp test/verify.sh "$out/"
+        cd "$out" && docker run --rm --volume "$out:/mnt" --workdir /mnt koalaman/shellcheck:{{.SHELLCHECK_VERSION}} ./*.sh
+
+  secrets:files:
+    desc: Scan the current files for secrets with gitleaks
+    cmds:
+      - >-
+        docker run --rm --volume "$PWD:/repo" --workdir /repo
+        ghcr.io/gitleaks/gitleaks:{{.GITLEAKS_VERSION}}
+        dir /repo --redact --no-banner --config /repo/.gitleaks.toml
+
+  secrets:history:
+    desc: Scan the whole git history for secrets with gitleaks
+    cmds:
+      - >-
+        docker run --rm --volume "$PWD:/repo" --workdir /repo
+        ghcr.io/gitleaks/gitleaks:{{.GITLEAKS_VERSION}}
+        git /repo --redact --no-banner --config /repo/.gitleaks.toml
+
+  checkall:
+    desc: Run every check - shellcheck, the gitleaks scans and the fresh-box test
+    cmds:
+      - task: lint
+      - task: secrets:files
+      - task: secrets:history
+      - task: test
