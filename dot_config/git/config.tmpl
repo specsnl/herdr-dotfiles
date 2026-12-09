@@ -11,6 +11,12 @@
 [rebase]
 	autoStash = true
 
+# git on the box gets GitHub credentials from gh: GH_TOKEN, which provisioning puts
+# in ~/.config/herdr-box/env, or a gh auth login. The empty helper drops any
+# helper set before this one.
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
 {{- $name := get . "name" }}
 {{- $email := get . "email" }}
 {{- if or $name $email }}

@@ -8,3 +8,11 @@ skip_global_compinit=1
 
 # mise owns the agents' versions; update them with mise upgrade.
 export DISABLE_AUTOUPDATER=1
+
+# Credentials that provisioning puts on the box, such as CLAUDE_CODE_OAUTH_TOKEN and
+# GH_TOKEN, as KEY=value lines. Not managed by chezmoi and never in this repository.
+if [[ -r ~/.config/herdr-box/env ]]; then
+    set -a
+    source ~/.config/herdr-box/env
+    set +a
+fi
