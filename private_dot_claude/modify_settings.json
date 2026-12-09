@@ -1,0 +1,42 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Claude writes ~/.claude/settings.json itself (/model, /config, the bypass
+  dialog), so this only adds a default when its key is missing: whatever Claude
+  or you set on the box wins. When nothing is missing, the file passes through
+  byte for byte.
+*/ -}}
+{{- $settings := dict -}}
+{{- if trim .chezmoi.stdin -}}
+{{-   $settings = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $changed := false -}}
+
+{{- if not (hasKey $settings "tui") -}}
+{{-   $_ := set $settings "tui" "fullscreen" -}}
+{{-   $changed = true -}}
+{{- end -}}
+
+{{- $model := get . "claudeModel" -}}
+{{- if and $model (not (hasKey $settings "model")) -}}
+{{-   $_ := set $settings "model" $model -}}
+{{-   $changed = true -}}
+{{- end -}}
+
+{{- if get . "claudeSkipPrompts" -}}
+{{-   $permissions := get $settings "permissions" | default dict -}}
+{{-   if not (hasKey $permissions "defaultMode") -}}
+{{-     $_ := set $permissions "defaultMode" "bypassPermissions" -}}
+{{-     $_ := set $settings "permissions" $permissions -}}
+{{-     $changed = true -}}
+{{-   end -}}
+{{-   if not (hasKey $settings "skipDangerousModePermissionPrompt") -}}
+{{-     $_ := set $settings "skipDangerousModePermissionPrompt" true -}}
+{{-     $changed = true -}}
+{{-   end -}}
+{{- end -}}
+
+{{- if $changed -}}
+{{ toPrettyJson $settings }}
+{{- else -}}
+{{ .chezmoi.stdin }}
+{{- end -}}
