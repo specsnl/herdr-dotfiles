@@ -1,0 +1,24 @@
+{{- /*
+  The box owner's own values. Provisioning writes them as [data] into
+  ~/.config/chezmoi/chezmoi.toml before the first chezmoi init; without a TTY
+  they are kept as they are, so the role and the hourly update never prompt.
+  With a TTY, chezmoi init asks for the ones that are still missing.
+*/ -}}
+{{- $name := get . "name" | default "" -}}
+{{- $email := get . "email" | default "" -}}
+{{- $gpgSigningKey := get . "gpgSigningKey" | default "" -}}
+{{- $claudeModel := get . "claudeModel" | default "" -}}
+{{- $claudeSkipPrompts := get . "claudeSkipPrompts" | default false -}}
+{{- if stdinIsATTY -}}
+{{-   $name = promptStringOnce . "name" "Git name (empty: none)" "" -}}
+{{-   $email = promptStringOnce . "email" "Git email (empty: none)" "" -}}
+{{-   $gpgSigningKey = promptStringOnce . "gpgSigningKey" "GPG signing subkey ID, with a trailing ! (empty: don't sign)" "" -}}
+{{-   $claudeModel = promptStringOnce . "claudeModel" "Default Claude model (empty: Claude's default)" "" -}}
+{{-   $claudeSkipPrompts = promptBoolOnce . "claudeSkipPrompts" "Start Claude in bypassPermissions mode" false -}}
+{{- end -}}
+[data]
+    name = {{ $name | quote }}
+    email = {{ $email | quote }}
+    gpgSigningKey = {{ $gpgSigningKey | quote }}
+    claudeModel = {{ $claudeModel | quote }}
+    claudeSkipPrompts = {{ $claudeSkipPrompts }}

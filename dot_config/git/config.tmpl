@@ -1,0 +1,36 @@
+# Shared defaults. git reads ~/.gitconfig after this file, so a setting there wins,
+# and git config --global writes there.
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[fetch]
+	prune = true
+[push]
+	autoSetupRemote = true
+[rebase]
+	autoStash = true
+
+{{- $name := get . "name" }}
+{{- $email := get . "email" }}
+{{- if or $name $email }}
+
+# The box owner's identity, from the chezmoi data that provisioning sets.
+[user]
+{{- with $name }}
+	name = {{ . }}
+{{- end }}
+{{- with $email }}
+	email = {{ . }}
+{{- end }}
+{{- end }}
+{{- with get . "gpgSigningKey" }}
+
+# The box's signing subkey; the trailing ! makes gpg use exactly that subkey.
+[user]
+	signingkey = {{ . }}
+[commit]
+	gpgSign = true
+[tag]
+	gpgSign = true
+{{- end }}
