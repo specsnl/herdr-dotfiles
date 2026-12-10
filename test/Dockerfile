@@ -11,7 +11,7 @@ ARG CHEZMOI_VERSION=2.74.2
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      zsh sudo git mosh tmux curl unzip ca-certificates \
+      zsh sudo git gnupg mosh tmux curl unzip ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 RUN case "$TARGETARCH" in \

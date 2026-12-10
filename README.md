@@ -10,14 +10,15 @@ users.
 
 ## What a box gets
 
-| File                                        | Contents                                                                          |
-|---------------------------------------------|-----------------------------------------------------------------------------------|
-| `~/.zshenv`, `~/.zshrc`                     | History, completion, a `user@host` prompt, mise, four pinned zsh plugins          |
-| `~/.config/git/config`, `ignore`            | Shared git defaults (`pull.rebase`, `fetch.prune`, `push.autoSetupRemote`, …)     |
-| `~/.config/tmux/tmux.conf`                  | tmux with prefix `ctrl+a`, so `ctrl+b` stays herdr's                              |
-| `~/.config/herdr/config.toml`               | Created once with `[update] version_check = false`, then left to herdr            |
-| `~/.config/mise/conf.d/herdr-dotfiles.toml` | The tools: `gh`, `ripgrep`, `fd`, `jq` and the coding agents `claude` and `codex` |
-| `~/.gitconfig`                              | Created once, empty, for this box's own git settings                              |
+| File                                        | Contents                                                                           |
+|---------------------------------------------|------------------------------------------------------------------------------------|
+| `~/.zshenv`, `~/.zshrc`                     | History, completion, a `user@host` prompt, mise, four pinned zsh plugins           |
+| `~/.config/git/config`, `ignore`            | Shared git defaults, gh as credential helper, the owner's identity and signing key |
+| `~/.claude/settings.json`                   | Missing defaults only: `tui: fullscreen`, and the owner's model and bypass mode    |
+| `~/.config/tmux/tmux.conf`                  | tmux with prefix `ctrl+a`, so `ctrl+b` stays herdr's                               |
+| `~/.config/herdr/config.toml`               | Created once with `[update] version_check = false`, then left to herdr             |
+| `~/.config/mise/conf.d/herdr-dotfiles.toml` | The tools: `gh`, `ripgrep`, `fd`, `jq` and the coding agents `claude` and `codex`  |
+| `~/.gitconfig`                              | Created once, empty, for this box's own git settings                               |
 
 `run_onchange_after_10-mise-install.sh` runs `mise install` on the first apply and whenever the tool list
 changes, then `mise prune`. The agents are mise's native binaries, so the host needs no Node. The zsh
@@ -51,12 +52,41 @@ Whatever lands on `main` runs as `code` on every box within the hour, `run_oncha
 
 Without `chezmoi_repo` the box still works; it just has no tools from mise and a bare zsh.
 
+## The box owner's values and credentials
+
+A herdr box belongs to one person. Their values reach it in two ways, and neither is in this repository.
+
+**Box data** (not secret) is the `[data]` table of `~/.config/chezmoi/chezmoi.toml`. Provisioning writes
+it before the first `chezmoi init` (the `chezmoi` role's `chezmoi_data`). Without a TTY, `chezmoi init`
+keeps it as it is. With a TTY, `chezmoi init` asks for the keys that are still missing.
+
+| Key                 | Example             | Used for                                                                  |
+|---------------------|---------------------|---------------------------------------------------------------------------|
+| `name`, `email`     | `Jane Doe`          | `[user]` in `~/.config/git/config`                                        |
+| `gpgSigningKey`     | `0123456789ABCDEF!` | `user.signingkey`, with `commit.gpgSign` and `tag.gpgSign` turned on      |
+| `claudeModel`       | `opus[1m]`          | `model` in `~/.claude/settings.json`                                      |
+| `claudeSkipPrompts` | `true`              | `permissions.defaultMode: bypassPermissions` and no bypass warning dialog |
+
+`gpgSigningKey` is the public ID of a signing subkey; the trailing `!` makes gpg use exactly that subkey.
+The private subkey is imported into `~/.gnupg` by provisioning, without a passphrase, so agents can sign
+while nobody is connected.
+
+**Credentials** go into `~/.config/herdr-box/env`, `KEY=value` lines with mode 0600, written by
+provisioning and not managed by chezmoi. `~/.zshenv` exports them to every zsh, interactive or not:
+
+- `CLAUDE_CODE_OAUTH_TOKEN`: a `claude setup-token` token for the owner's Claude subscription.
+- `GH_TOKEN`: a GitHub token for gh, and through gh's credential helper for git over https.
+
+`~/.claude/settings.json` is shared with Claude, which writes to it through `/model`, `/config` and the
+bypass dialog. chezmoi only adds a default whose key is missing, so a value set on the box always wins.
+
 ## On a box
 
 | What                                   | Command                                            |
 |----------------------------------------|----------------------------------------------------|
-| Set your git identity                  | `git config --global user.name …` / `user.email …` |
-| Let git use your gh login              | `gh auth login`, then `gh auth setup-git`          |
+| Set or fill in the box data            | `chezmoi init`, then `chezmoi apply`               |
+| Override your git identity             | `git config --global user.name …` / `user.email …` |
+| Log in without provisioned credentials | `gh auth login`; `claude`, then `/login`           |
 | Opt into a host runtime, for an editor | `mise use -g go@latest`                            |
 | Drop it again                          | `mise unuse -g go`                                 |
 | See what is installed                  | `mise ls`                                          |
@@ -71,8 +101,10 @@ managed version back. For changes for every box, open a PR here.
 
 Each file that tools write to themselves is split into a managed part and one of your own:
 
-- **git:** the shared defaults are in `~/.config/git/config`. `git config --global` and `gh auth setup-git`
-  write to `~/.gitconfig`, which git reads afterwards, so your settings win.
+- **git:** the shared defaults and the box data are in `~/.config/git/config`. `git config --global` and
+  `gh auth setup-git` write to `~/.gitconfig`, which git reads afterwards, so your settings win.
+- **Claude:** `~/.claude/settings.json` gets a default only for a missing key, so `/model`, `/config` and
+  your own edits stay.
 - **mise:** the managed tools are in `~/.config/mise/conf.d/herdr-dotfiles.toml`. `mise use -g` writes a
   new tool to `~/.config/mise/config.toml`. A tool that is already managed is the exception: `mise use -g`
   rewrites the managed file. To pin a managed tool to another version, add it to
@@ -100,7 +132,9 @@ All tasks need only Docker. `task test` builds `test/Dockerfile`, an Ubuntu 26.0
 - the tools are on the PATH;
 - `mise ls` shows exactly the managed tools, until `mise use -g` opts into another;
 - a second apply changes nothing;
-- local git and mise settings leave the managed files alone.
+- local git and mise settings leave the managed files alone;
+- with box data: the git identity and signing (a real signed commit), the Claude defaults, Claude's own
+  changes surviving an apply, and the credentials in `~/.config/herdr-box/env` reaching zsh and git.
 
 Set `GITHUB_TOKEN` (e.g. `GITHUB_TOKEN=$(gh auth token) task test`) to avoid GitHub's API rate limit
 during mise's downloads. CI runs the same tasks.
